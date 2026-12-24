@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOIR &amp; BLADE | Warsaw Grooming Club</title>
+<meta name="description" content="Barbershop w centrum Warszawy: strzyżenie męskie, broda i golenie brzytwą. Zarezerwuj wizytę online w 30 sekund.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NOIR &amp; BLADE">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="NOIR &amp; BLADE | Barbershop Warszawa Centrum">
+<meta property="og:description" content="Twoja fryzura. Twój charakter. Zarezerwuj wizytę online w 30 sekund.">
+<meta property="og:image" content="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&amp;fit=crop&amp;w=1200&amp;h=630&amp;q=75">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+</head>
+<body style="margin:0;background:#070709">
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+// Lucide (CDN) icons as small React components
+const icon = (key) => ({ size = 24, className, fill = "none" }) => {
+  const node = window.lucide?.[key] || [];
+  const parts = node[0] === "svg" ? node[2] : node;
+  return (
+    <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {parts.map(([Tag, attrs], i) => <Tag key={i} {...attrs} />)}
+    </svg>
+  );
+};
+const [Scissors, Menu, X, Star, Clock, Check, MapPin, Phone, Instagram, Facebook, MessageCircle, Mail, Trash2] =
+  ["Scissors", "Menu", "X", "Star", "Clock", "Check", "MapPin", "Phone", "Instagram", "Facebook", "MessageCircle", "Mail", "Trash2"].map(icon);
+
+const LANGS = ["pl", "en", "ru"];
+const img = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=75`;
+
+// Every text: [PL, EN, RU]
+const T = {
+  nav: [["onas",["O nas","About","О нас"]],["uslugi",["Usługi","Services","Услуги"]],["galeria",["Lookbook","Lookbook","Lookbook"]],["barberzy",["Zespół","Team","Команда"]],["konfigurator",["Konfigurator","Style finder","Подбор стиля"]],["kontakt",["Kontakt","Contact","Контакты"]]],
+  book: ["Zarezerwuj wizytę", "Book a visit", "Записаться"],
+  badge: ["★ 4.98 / 5 na Booksy • Mokotowska 48, Warszawa","★ 4.98 / 5 on Booksy • Mokotowska 48, Warsaw","★ 4.98 / 5 на Booksy • Mokotowska 48, Варшава"],
+  h1: ["Sztuka męskiego stylu. Bez kompromisów.","The art of men's style. No compromises.","Искусство мужского стиля. Без компромиссов."],
+  sub: ["Warszawski klub dla mężczyzn: precyzyjne cięcie, rytuał brzytwy i czas tylko dla Ciebie.","A Warsaw gentlemen's club: precise cuts, the razor ritual and time just for you.","Мужской клуб в Варшаве: точная стрижка, ритуал бритья и время только для вас."],
+  online: ["Umów wizytę online", "Book online", "Записаться онлайн"],
+  prices: ["Odkryj menu usług","Explore services","Меню услуг"],
+  stats: [["5 400+",["Stałych klientów","Regular clients","Постоянных клиентов"]],["3",["Mistrzowie rzemiosła","Master craftsmen","Мастера своего дела"]],["100%",["Gwarancja satysfakcji","Satisfaction guarantee","Гарантия результата"]],["0 PLN",["Za espresso & whisky","For espresso & whisky","За эспрессо и виски"]]],
+  services: ["Usługi i cennik", "Services and prices", "Услуги и цены"],
+  cats: [["all",["Wszystkie","All","Все"]],["hair",["Włosy","Hair","Волосы"]],["beard",["Broda","Beard","Борода"]],["combo",["Kompleks","Combo","Комплекс"]],["care",["Pielęgnacja","Care","Уход"]]],
+  choose: ["Wybierz termin","Pick a time","Выбрать время"],
+  team: ["Nasz zespół", "Our team", "Наша команда"],
+  exp: ["lat stażu", "years of experience", "лет стажа"],
+  signup: ["Zapisz się do mistrza","Book this master","Записаться к мастеру"],
+  reviews: ["Opinie klientów", "Client reviews", "Отзывы клиентов"],
+  contact: ["Kontakt", "Contact", "Контакты"],
+  hours: ["Pn-Pt: 09:00 - 21:00, Sob: 09:00 - 18:00", "Mon-Fri: 09:00 - 21:00, Sat: 09:00 - 18:00", "Пн-Пт: 09:00 - 21:00, Сб: 09:00 - 18:00"],
+  service: ["Usługa", "Service", "Услуга"],
+  barber: ["Barber", "Barber", "Мастер"],
+  date: ["Data", "Date", "Дата"],
+  time: ["Godzina", "Time", "Время"],
+  name: ["Imię", "Name", "Имя"],
+  phone: ["Telefon", "Phone", "Телефон"],
+  confirm: ["Potwierdź rezerwację", "Confirm booking", "Подтвердить запись"],
+  error: ["Wybierz godzinę, podaj imię i 9-cyfrowy numer telefonu.", "Pick a time, enter your name and a 9-digit phone number.", "Выберите время, укажите имя и 9 цифр телефона."],
+  done: ["Wniosek wysłany! Oczekuje na potwierdzenie mistrza","Request sent! Awaiting the master's confirmation","Заявка отправлена! Ждём подтверждения мастера"],
+  close: ["Zamknij", "Close", "Закрыть"],
+  sending: ["Wysyłanie...", "Sending...", "Отправка..."],
+  failed: ["Nie udało się wysłać. Spróbuj ponownie lub zadzwoń: +48 22 123 45 67.", "Sending failed. Try again or call +48 22 123 45 67.", "Не удалось отправить. Повторите или позвоните: +48 22 123 45 67."],
+  demo: ["Demo projekt • Strona pokazowa dla salonów barberskich", "Demo project • A showcase site for barbershops", "Демо-проект • Показательный сайт для барбершопов"],
+};
+
+const SERVICES = [
+  { cat: "hair", min: 60, price: 120, n: ["Strzyżenie męskie", "Men's haircut", "Мужская стрижка"], d: ["Mycie z masażem głowy, cięcie, stylizacja, napój.", "Wash with head massage, cut, styling, drink.", "Мытьё с массажем, стрижка, укладка, напиток."] },
+  { cat: "combo", min: 90, price: 180, n: ["Combo: Włosy + Broda", "Combo: Hair + Beard", "Комбо: волосы + борода"], d: ["Mycie, cięcie, broda brzytwą, stylizacja, drink.", "Wash, cut, razor beard work, styling, drink.", "Мытьё, стрижка, борода бритвой, укладка, напиток."] },
+  { cat: "beard", min: 45, price: 90, n: ["Trymowanie i stylizacja brody", "Beard trim and styling", "Оформление бороды"], d: ["Kształt, kontur brzytwą, olejek, napój.", "Shape, razor line-up, oil, drink.", "Форма, контур бритвой, масло, напиток."] },
+  { cat: "beard", min: 45, price: 110, n: ["Golenie królewskie brzytwą", "Royal razor shave", "Королевское бритьё"], d: ["Gorące ręczniki, piana, brzytwa, balsam, napój.", "Hot towels, lather, razor, balm, drink.", "Горячие полотенца, пена, бритва, бальзам, напиток."] },
+  { cat: "combo", min: 90, price: 190, n: ["Strzyżenie ojciec + syn", "Father + son haircut", "Стрижка отец + сын"], d: ["Dwa cięcia, mycie, stylizacja i napoje.", "Two cuts, wash, styling and drinks.", "Две стрижки, мытьё, укладка и напитки."] },
+  { cat: "hair", min: 45, price: 70, n: ["Strzyżenie maszynką", "Buzz cut", "Стрижка машинкой"], d: ["Równe cięcie, kontur, mycie z masażem.", "Even cut, line-up, wash with massage.", "Ровная стрижка, окантовка, мытьё с массажем."] },
+  { cat: "care", min: 45, price: 80, n: ["Czarna maska i oczyszczanie", "Black mask facial", "Чёрная маска и очищение"], d: ["Peeling, maska, gorący ręcznik, masaż.", "Scrub, mask, hot towel, massage.", "Пилинг, маска, горячее полотенце, массаж."] },
+  { cat: "care", min: 60, price: 100, n: ["Odsiwianie włosów lub brody", "Grey blending", "Камуфляж седины"], d: ["Dobór odcienia, koloryzacja, mycie, stylizacja.", "Shade match, colour, wash, styling.", "Подбор тона, окрашивание, мытьё, укладка."] },
+];
+
+const packIds = (len, beard, eff) => [len === 0 && eff === 0 ? 5 : 0, ...(beard < 2 ? [2 + beard] : []), ...(eff === 2 ? [6] : [])];
+const PACKS = {};
+[0, 1, 2].forEach((l) => [0, 1, 2].forEach((b) => [0, 1, 2].forEach((e) => {
+  const ids = packIds(l, b, e);
+  if (ids.join() in PACKS) return;
+  if (ids.length === 1) { PACKS[ids.join()] = ids[0]; return; }
+  const full = ids.reduce((a, i) => a + SERVICES[i].price, 0);
+  const combo = ids.includes(0) && ids.includes(2);
+  PACKS[ids.join()] = SERVICES.push({ cat: "pack", full, price: Math.min(Math.round(full * 0.9), combo ? full - 30 : full), min: ids.reduce((a, i) => a + SERVICES[i].min, 0) - (combo ? 15 : 0), n: [0, 1, 2].map((k) => ids.map((i) => SERVICES[i].n[k]).join(" + ")), d: ["", "", ""] }) - 1;
+})));
+
+const TEAM = [
+  { name: "Kamil Nowak", role: "Founder & Master Barber", years: 9, rate: "5.0", photo: "1647140655214-e4a2d914971f", spec: ["Klasyczne cięcia", "Classic cuts", "Классика"], tags: ["Pompadour", "Scissor Cut"] },
+  { name: "Maksymilian Kowalski", role: "Senior Fade Specialist", years: 6, rate: "4.9", photo: "1657105052497-f996284ffff8", spec: ["Fade i tekstura", "Fades and texture", "Фейд и текстура"], tags: ["Skin Fade", "Crop"] },
+  { name: "Aleksander Kowalczyk", role: "Beard & Shave Master", years: 7, rate: "4.9", photo: "1599351431202-1e0f0137899a", spec: ["Broda i brzytwa", "Beard and razor", "Борода и бритва"], tags: ["Hot Towel", "Beard Sculpt"] },
+];
+
+const REVIEWS = [
+  ["Piotr, Mokotów", ["Najlepszy fade, jaki miałem w Warszawie. Kamil słucha i doradza.", "The best fade I've had in Warsaw. Kamil listens and advises.", "Лучший фейд в Варшаве. Камиль слушает и советует."]],
+  ["Tomasz, Śródmieście", ["Golenie brzytwą to czysty relaks. Świetny klimat i punktualność.", "The razor shave is pure relaxation. Great vibe, right on time.", "Бритьё — чистый релакс. Отличная атмосфера и пунктуальность."]],
+  ["Andrzej, Wola", ["Byliśmy z synem. Obaj wyszliśmy zadowoleni, na pewno wrócimy.", "I came with my son. We both left happy and will be back.", "Были с сыном. Оба довольны, обязательно вернёмся."]],
+];
+
+const STORY = [
+  [["Historia z Mokotowskiej", "Our Mokotowska story", "История на Мокотовской"], ["Zaczęliśmy od jednego fotela i przekonania, że w centrum Warszawy brakuje miejsca, w którym można zwolnić. Ciemne drewno, skóra, mosiądz i dobra muzyka zamieniły lokal przy Mokotowskiej w klub, do którego wraca się nie tylko po fryzurę.", "We started with one chair and the belief that central Warsaw lacked a place to slow down. Dark wood, leather, brass and good music turned the Mokotowska space into a club you return to for more than a haircut.", "Мы начали с одного кресла и убеждения, что в центре Варшавы не хватает места, где можно не спешить. Тёмное дерево, кожа, латунь и хорошая музыка превратили помещение на Мокотовской в клуб, куда возвращаются не только за стрижкой."]],
+  [["Królewski rytuał brzytwy", "The royal shave ritual", "Королевское бритьё"], ["Olejek przed goleniem, gorący ręcznik otwierający pory, gęsta piana nakładana pędzlem, dwa przejścia brzytwą, chłodny kompres i balsam. Czterdzieści pięć minut tylko dla Ciebie.", "Pre-shave oil, a hot towel to open the pores, rich lather applied by brush, two razor passes, a cool compress and balm. Forty-five minutes just for you.", "Масло перед бритьём, горячее полотенце, густая пена помазком, два прохода бритвой, прохладный компресс и бальзам. Сорок пять минут только для вас."]],
+  [["Bar dla gości", "The guest bar", "Бар для гостей"], ["Specialty espresso, ceremonialna matcha, woda i whisky single malt dla gości 18+. Wszystko w cenie wizyty.", "Speciality espresso, ceremonial matcha, water and single malt whisky for guests 18+. All included.", "Спешелти-эспрессо, церемониальная матча, вода и односолодовый виски для гостей 18+. Всё включено в визит."]],
+  [["Kosmetyki, którym ufamy", "Products we trust", "Косметика, которой мы доверяем"], ["Reuzel do stylizacji z połyskiem i mocnym chwytem, Proraso do golenia i pielęgnacji brody, Uppercut Deluxe do matowego, naturalnego wykończenia.", "Reuzel for shine and strong hold, Proraso for shaving and beard care, Uppercut Deluxe for a matte, natural finish.", "Reuzel для блеска и сильной фиксации, Proraso для бритья и ухода за бородой, Uppercut Deluxe для матового естественного финиша."]],
+];
+const WHY = [
+  ["4.98", ["Ocena gości", "Guest rating", "Оценка гостей"], ["Na Booksy, w skali do 5.", "On Booksy, out of 5.", "На Booksy, из 5."]],
+  ["30 s", ["Rezerwacja online", "Online booking", "Онлайн-запись"], ["Wolne terminy widzisz od razu.", "See free times at once.", "Свободное время видно сразу."]],
+  ["10%", ["Rabat na pakiety", "Package discount", "Скидка на пакеты"], ["Minimum przy dwóch usługach.", "At least, on two services.", "Не меньше, от двух услуг."]],
+  ["0 PLN", ["Bar w cenie", "Bar included", "Бар включён"], ["Espresso, matcha i szkocka (18+).", "Espresso, matcha and scotch (18+).", "Эспрессо, матча и виски (18+)."]],
+];
+const SHOTS = [["1605497788044-5a32c7078486", "Styling", "col-span-2 row-span-2"], ["1761839256791-6a93f89fb8b0", "The Cape", "row-span-2"], ["1621605815971-fbc98d665033", "The Tools", ""], ["1503951914875-452162b0f3f1", "In the Chair", ""], ["1759134198561-e2041049419c", "At Work", "col-span-2"], ["1781768526571-ef9c333279c7", "The Club", "col-span-2"]];
+const Social = () => <div className="flex gap-2">{[[Instagram, "Instagram", "https://www.instagram.com/"], [Facebook, "Facebook", "https://www.facebook.com/"]].map(([Icon, n, url]) => <a key={n} href={url} target="_blank" rel="noopener noreferrer" aria-label={n} className="card rounded-full p-2 hover:text-amber-500"><Icon size={16} /></a>)}</div>;
+const SLOTS = ["10:00", "11:30", "13:00", "14:00", "15:30", "17:00", "18:30"];
+
+// Next 5 working days with free slots (closed on Sunday, shorter Saturday)
+function getDays() {
+  const out = [], now = new Date();
+  for (let i = 0; out.length < 5; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const slots = SLOTS.filter((s) => {
+      const [h, m] = s.split(":").map(Number);
+      return !(d.getDay() === 6 && h >= 18) && new Date(d).setHours(h, m) > now.getTime();
+    });
+    if (d.getDay() !== 0 && slots.length) out.push({ d, slots });
+  }
+  return out;
+}
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&family=JetBrains+Mono&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&display=swap');
+body,.font-sans{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.font-mono{font-family:'JetBrains Mono',monospace}
+html{scroll-behavior:smooth;scrollbar-color:#D4AF37 #070709}
+.bg-zinc-950{background-color:#070709}
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .8s,transform .8s}.reveal.in{opacity:1;transform:none}
+.tilt3d{position:relative;transition:transform .15s ease-out}
+.glare{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.25),transparent 45%)}.tilt3d:hover .glare{opacity:1}
+.metal{border:1px solid #D4AF37;background:linear-gradient(120deg,#0b0b0d 35%,#78350f 46%,#D4AF37 50%,#78350f 54%,#0b0b0d 65%);background-size:300% 100%;animation:shine 6s linear infinite}@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+.floaty{animation:floaty 6s ease-in-out infinite}@keyframes floaty{50%{transform:translateY(-8px)}}
+.slide{animation:slide .3s ease-out}@keyframes slide{from{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.metal,.floaty,.slide{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+.tilt{transform:perspective(900px) rotateY(-14deg) rotateX(8deg);transition:transform .5s}.tilt:hover{transform:none}
+.map{filter:invert(90%) hue-rotate(180deg)}
+h1,h2,h3{text-wrap:balance}
+.card:not([role=dialog]):not(aside):hover{box-shadow:0 0 45px -10px rgba(245,158,11,.4);border-color:rgba(245,158,11,.45)}
+.text-amber-500,.text-amber-400{color:#D4AF37}.bg-amber-500{background-color:#D4AF37}
+h2::after{content:"";display:block;width:64px;height:1px;background:#D4AF37;margin:18px auto 0}
+.dots{flex:1;border-bottom:2px dotted rgba(212,175,55,.4);margin:0 .75rem .35rem}
+.serif{font-family:'Playfair Display',Georgia,serif}
+.card{background:#111115;border:1px solid rgba(255,255,255,.1)}
+.lift{transition:all .3s}.lift:hover{transform:translateY(-4px);border-color:#D4AF37}
+.glass{background:rgba(9,9,11,.75);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.ghost{border:1px solid rgba(255,255,255,.2)}
+.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}.lift:hover{transform:none}}
+`;
+
+const gold = "bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold rounded-full transition-all duration-300";
+const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+
+function Photo({ id, className }) {
+  const [bad, setBad] = useState(false);
+  return (
+    <div className={`overflow-hidden ${className}`} style={{ background: "linear-gradient(135deg,#27272a,#111115 60%,#451a03)" }}>
+      {!bad && <img src={img(id)} alt="" onError={() => setBad(true)} className="w-full h-full object-cover" />}
+    </div>
+  );
+}
+
+const toast = (text) => window.dispatchEvent(new CustomEvent("toast", { detail: text }));
+const TO = {
+  db: ["Błąd połączenia z bazą", "Database error", "Ошибка базы данных"], busy: ["Ten termin jest już zajęty", "That time is already taken", "Это время уже занято"],
+  sent: ["Wniosek wysłany", "Request sent", "Заявка отправлена"], fail: ["Błąd wysyłki", "Sending failed", "Ошибка отправки"],
+  lang: ["Język: polski", "Language: English", "Язык: русский"], pack: ["Pakiet wybrany", "Package selected", "Пакет выбран"],
+  login: ["Zalogowano", "Logged in", "Вход выполнен"], ok: ["Wizyta potwierdzona", "Visit confirmed", "Визит подтверждён"],
+  no: ["Wizyta odrzucona", "Visit declined", "Визит отклонён"], del: ["Zgłoszenie usunięte", "Request deleted", "Заявка удалена"],
+  csv: ["Plik CSV pobrany", "CSV downloaded", "CSV скачан"],
+};
+const POLICY = [
+  ["Administratorem danych jest NOIR & BLADE (projekt demonstracyjny), ul. Mokotowska 48, 00-543 Warszawa. Kontakt: kontakt@noirblade-demo.pl.", "Przetwarzamy imię, numer telefonu i szczegóły wizyty wyłącznie w celu jej umówienia i potwierdzenia (art. 6 ust. 1 lit. a i b RODO).", "Rezerwacje zapisujemy w bazie Supabase i wysyłamy przez Web3Forms na e-mail autora dema; dane mogą być przetwarzane poza EOG. W przeglądarce zostają tylko identyfikatory rezerwacji.", "Dane przechowujemy do obsługi wizyty, nie dłużej niż 12 miesięcy, lub do cofnięcia zgody.", "Masz prawo do dostępu, sprostowania, usunięcia, ograniczenia, przenoszenia danych, sprzeciwu i cofnięcia zgody w dowolnym momencie.", "Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Podanie danych jest dobrowolne, ale konieczne do rezerwacji.", "Strona pobiera mapę, czcionki, zdjęcia i skrypty od zewnętrznych dostawców, którzy mogą otrzymać Twój adres IP."],
+  ["The data controller is NOIR & BLADE (demo project), ul. Mokotowska 48, 00-543 Warsaw. Contact: kontakt@noirblade-demo.pl.", "We process your name, phone number and visit details only to arrange and confirm the visit (GDPR art. 6(1)(a) and (b)).", "Bookings are stored in a Supabase database and sent via Web3Forms to the demo author's email; data may be processed outside the EEA. Your browser keeps only booking IDs.", "Data is kept to handle the visit, no longer than 12 months, or until consent is withdrawn.", "You may access, correct, erase, restrict or port your data, object, and withdraw consent at any time.", "You may lodge a complaint with the President of the Personal Data Protection Office (UODO). Providing data is voluntary but required to book.", "The map, fonts, photos and scripts come from third parties who may receive your IP address."],
+  ["Администратор данных: NOIR & BLADE (демо-проект), ul. Mokotowska 48, 00-543 Warszawa. Контакт: kontakt@noirblade-demo.pl.", "Имя, телефон и детали визита обрабатываются только для записи и подтверждения (ст. 6(1)(a) и (b) RODO).", "Записи сохраняются в базе Supabase и через Web3Forms уходят на почту автора демо; данные могут обрабатываться за пределами ЕЭЗ. В браузере остаются только ID записей.", "Данные хранятся для обслуживания визита не дольше 12 месяцев или до отзыва согласия.", "Вы можете получить, исправить, удалить, ограничить или перенести данные, возразить и отозвать согласие.", "Можно подать жалобу Президенту UODO. Данные предоставляются добровольно, но без них запись невозможна.", "Карта, шрифты, фото и скрипты загружаются у сторонних сервисов, которые могут получить ваш IP."],
+];
+const RODO = [["Akceptuję ", "Politykę Prywatności", " i wyrażam zgodę na przetwarzanie danych w celu potwierdzenia wizyty (RODO)"], ["I accept the ", "Privacy Policy", " and consent to data processing to confirm my visit (GDPR)"], ["Принимаю ", "Политику конфиденциальности", " и даю согласие на обработку данных для подтверждения визита (RODO)"]];
+const STACK = [];
+window.addEventListener("keydown", (e) => e.key === "Escape" && STACK.length && STACK[STACK.length - 1].current());
+function Esc({ close }) {
+  const ref = React.useRef(close);
+  ref.current = close;
+  useEffect(() => {
+    STACK.push(ref);
+    document.body.style.overflow = "hidden";
+    return () => { STACK.splice(STACK.indexOf(ref), 1); if (!STACK.length) document.body.style.overflow = ""; };
+  }, []);
+  return null;
+}
+function Toaster() {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    const on = (e) => {
+      const id = Date.now() + Math.random();
+      setItems((a) => [...a.slice(-2), { id, text: e.detail }]);
+      setTimeout(() => setItems((a) => a.filter((x) => x.id !== id)), 3500);
+    };
+    window.addEventListener("toast", on);
+    return () => window.removeEventListener("toast", on);
+  }, []);
+  return <div role="status" className="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none">{items.map((x) => <div key={x.id} className="card slide rounded-xl px-4 py-3 text-sm shadow-2xl" style={{ borderColor: "#D4AF37" }}>{x.text}</div>)}</div>;
+}
+const db = window.supabase?.createClient("https://sdmcpqftlorgqulkkbzf.supabase.co", "sb_publishable_6KXjNQbY0kerze4x6PMKZg_yGPpSTBD");
+const run = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
+const fromRows = (d) => d.filter((r) => SERVICES[r.service] && TEAM[r.barber] && STATUS[r.status]).map((r) => ({ ...r, date: r.booking_date, time: r.booking_time.slice(0, 5), log: r.log || [] }));
+const fetchBusy = async (barber, date) => fromRows(await run(db.from("bookings").select("barber,service,booking_date,booking_time,status").eq("barber", barber).eq("booking_date", date).in("status", ["pending", "confirmed"])));
+let ids = [];
+try { ids = JSON.parse(localStorage.getItem("noirblade_ids")) || []; } catch {}
+const saveId = (id) => { ids = [...ids, id]; try { localStorage.setItem("noirblade_ids", JSON.stringify(ids)); } catch {} };
+let seen = {};
+try { seen = JSON.parse(localStorage.getItem("noirblade_seen")) || {}; } catch {}
+const markSeen = (list) => { list.forEach((x) => (seen[x.id] = x.log.length)); try { localStorage.setItem("noirblade_seen", JSON.stringify(seen)); } catch {} };
+let lastSend = 0;
+function useMine() {
+  const [list, setList] = useState([]);
+  const reload = async () => {
+    if (!ids.length) return;
+    try { setList(fromRows(await run(db.from("bookings").select("id,barber,service,booking_date,booking_time,status,log").in("id", ids))).map((r) => ({ ...r, unread: r.log.length > (seen[r.id] || 0) })).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))); } catch (e) { console.warn("Supabase:", e); }
+  };
+  useEffect(() => {
+    reload();
+    const timer = setInterval(reload, 20000);
+    const channel = db?.channel("bookings").on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, reload).subscribe();
+    return () => { clearInterval(timer); if (channel) db.removeChannel(channel); };
+  }, []);
+  return [list, reload];
+}
+const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+const isTaken = (list, barber, date, time, dur) => list.some((x) => x.barber === barber && x.date === date && x.status !== "rejected" && mins(time) < mins(x.time) + SERVICES[x.service].min && mins(x.time) < mins(time) + dur);
+const iso = (d) => d.toLocaleDateString("sv-SE");
+const nice = (x, L) => `${new Date(x.date + "T00:00").toLocaleDateString(["pl-PL", "en-GB", "ru-RU"][L], { day: "numeric", month: "long" })}, ${x.time}`;
+
+async function send(fields, bot) {
+  const res = await fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ access_key: "a0ac08b8-dfda-4532-8118-2f215986becd", from_name: "NOIR & BLADE", ...fields, ...(bot && { botcheck: true }) }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message);
+}
+
+const STATUS = {
+  pending: ["🟡 Oczekuje na potwierdzenie salonu", "🟡 Awaiting salon confirmation", "🟡 Ожидает подтверждения салона"],
+  confirmed: ["🟢 Potwierdzona", "🟢 Confirmed", "🟢 Подтверждена"],
+  rejected: ["🔴 Odrzucona", "🔴 Declined", "🔴 Отклонена"],
+};
+const X2 = {
+  mine: ["Moje rezerwacje", "My bookings", "Мои записи"],
+  empty: ["Nie masz jeszcze rezerwacji.", "No bookings yet.", "Записей пока нет."],
+  ok: [(b, w) => `Twoja wizyta u ${b} na ${w} została POTWIERDZONA!`, (b, w) => `Your visit with ${b} on ${w} is CONFIRMED!`, (b, w) => `Ваш визит к мастеру ${b} на ${w} ПОДТВЕРЖДЁН!`],
+  no: ["Wizyta odwołana. Wybierz inny termin.", "Booking declined. Please pick another time.", "Запись отклонена. Выберите другое время."],
+  again: ["Wybierz nowy termin", "Pick a new time", "Выбрать новое время"],
+  taken: ["Zajęte", "Taken", "Занято"],
+  admin: ["Panel Właściciela (Admin)","Owner panel (Admin)","Панель владельца (Админ)"],
+  pass: ["Hasło", "Password", "Пароль"],
+  login: ["Zaloguj się", "Log in", "Войти"],
+  bad: ["Błędny email lub hasło", "Wrong email or password", "Неверный email или пароль"],
+  accept: ["✅ Potwierdź", "✅ Confirm", "✅ Подтвердить"],
+  decline: ["❌ Odrzuć", "❌ Decline", "❌ Отклонить"],
+  about: ["O nas i atmosfera", "About us", "О нас и атмосфера"],
+  story: ["NOIR & BLADE na Mokotowskiej powstał z prostej idei: barbershop ma być męskim klubem, a nie kolejką do fotela. Łączymy klasyczne rzemiosło z nowoczesnym stylem. Tu nikt się nie spieszy, a każda wizyta zaczyna się od rozmowy.", "NOIR & BLADE on Mokotowska started with a simple idea: a barbershop should be a gentlemen's club, not a queue for a chair. Classic craft meets modern style. Nobody rushes here, and every visit starts with a talk.", "NOIR & BLADE на Мокотовской вырос из простой идеи: барбершоп — это мужской клуб, а не очередь к креслу. Классическое ремесло и современный стиль. Здесь не спешат, и каждый визит начинается с разговора."],
+  perks: [["Darmowe espresso i kraftowe napoje", "Free espresso and craft drinks", "Бесплатный эспрессо и крафтовые напитки"], ["Kosmetyki premium Reuzel & Proraso", "Premium Reuzel & Proraso products", "Премиум-косметика Reuzel & Proraso"], ["Konsultacja przed każdym cięciem", "Consultation before every cut", "Консультация перед каждой стрижкой"], ["Klimatyzowane wnętrze i strefa chillout", "Air conditioning and chill-out zone", "Кондиционер и зона отдыха"]],
+  gallery: ["Galeria prac", "Lookbook", "Галерея работ"],
+  voucher: ["Vouchery podarunkowe", "Gift vouchers", "Подарочные сертификаты"],
+  buy: ["Kup voucher", "Buy voucher", "Купить сертификат"],
+  buyer: ["Twoje imię", "Your name", "Ваше имя"],
+  to: ["Dla kogo", "Recipient", "Для кого"],
+  order: ["Wyślij zamówienie", "Send order", "Отправить заказ"],
+  ordered: ["Dziękujemy! Skontaktujemy się w sprawie płatności i odbioru.", "Thank you! We'll contact you about payment and pickup.", "Спасибо! Мы свяжемся по поводу оплаты и получения."],
+  fill: ["Podaj imię i telefon.", "Enter your name and phone.", "Укажите имя и телефон."],
+  faq: [
+    [["Czy jest parking?", "Is there parking?", "Есть ли парковка?"], ["W okolicy są miejsca w strefie płatnego parkowania.", "There is paid street parking nearby.", "Рядом есть платная уличная парковка."]],
+    [["Czy można płacić kartą lub BLIK?", "Can I pay by card or BLIK?", "Можно ли платить картой или BLIK?"], ["Tak: karta, BLIK i gotówka.", "Yes: card, BLIK and cash.", "Да: картой, BLIK и наличными."]],
+    [["Co jeśli się spóźnię?", "What if I'm late?", "Что если я опоздаю?"], ["Daj znać. Po 15 minutach możemy przełożyć wizytę.", "Let us know. After 15 minutes we may reschedule.", "Предупредите. После 15 минут можем перенести визит."]],
+    [["Czy strzyżecie dzieci?", "Do you cut children's hair?", "Стрижёте ли вы детей?"], ["Tak, polecamy usługę ojciec + syn.", "Yes, try our father + son service.", "Да, есть услуга отец + сын."]],
+    [["Czy napoje są darmowe?", "Are drinks free?", "Напитки бесплатные?"], ["Tak: espresso, matcha i woda. Szkocka dla gości 18+.", "Yes: espresso, matcha and water. Scotch for guests 18+.", "Да: эспрессо, матча и вода. Виски гостям 18+."]],
+  ],
+};
+
+function Modal({ title, close, children }) {
+  return (
+    <div className="fixed inset-0 z-50 glass flex items-center justify-center p-3" onClick={close}><Esc close={close} />
+      <div role="dialog" aria-modal="true" className="card rounded-2xl w-full max-w-lg max-h-full overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center gap-3 mb-4"><h3 className="serif text-2xl">{title}</h3><button onClick={close} aria-label="X" className="p-2"><X size={20} /></button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const when = (at, L) => new Date(at).toLocaleString(["pl-PL", "en-GB", "ru-RU"][L], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const WAIT = ["⏳ Oczekuje na potwierdzenie", "⏳ Awaiting confirmation", "⏳ Ожидает подтверждения"];
+const MSG = {
+  pending: [() => "Dziękujemy za zgłoszenie! Sprawdzamy grafik mistrza i wkrótce potwierdzimy Twoją wizytę.", () => "Thank you! We are checking the schedule and will confirm your visit soon.", () => "Спасибо за заявку! Проверяем график мастера и скоро подтвердим визит."],
+  confirmed: [(b, d, t) => `Twoja wizyta u ${b} w dniu ${d} o godzinie ${t} została POTWIERDZONA! Czekamy na Ciebie przy ul. Mokotowskiej 48.`, (b, d, t) => `Your visit with ${b} on ${d} at ${t} is CONFIRMED! See you at Mokotowska 48.`, (b, d, t) => `Ваш визит к мастеру ${b} ${d} в ${t} ПОДТВЕРЖДЁН! Ждём на Mokotowska 48.`],
+  rejected: [(b, d, t) => `Niestety musimy odwołać wizytę u ${b} (${d}, ${t}). Wybierz inny termin.`, (b, d, t) => `Sorry, we can't take your visit with ${b} (${d}, ${t}). Please pick another time.`, (b, d, t) => `К сожалению, визит к мастеру ${b} (${d}, ${t}) отменён. Выберите другое время.`],
+};
+const badge = (x, L) => x.status === "pending" ? <span className="text-amber-400 animate-pulse">{WAIT[L]}</span> : <span className={x.status === "confirmed" ? "text-green-400" : "text-red-400"}>{x.status === "confirmed" ? "✅ " : "❌ "}{STATUS[x.status][L].slice(3)}</span>;
+const Info = ({ x, L }) => <div><p className="font-semibold">{SERVICES[x.service].n[L]} · {SERVICES[x.service].price} PLN</p><p className="text-zinc-400">{TEAM[x.barber].name} · {nice(x, L)}</p></div>;
+
+function Drawer({ L, list, close, read, rebook }) {
+  const msgs = list.flatMap((x) => (x.log || []).map((m) => ({ ...m, x }))).sort((a, b) => b.at - a.at);
+  const [tab, setTab] = useState(list.some((x) => x.unread) ? 1 : 0);
+  useEffect(() => { if (tab === 1 && list.some((x) => x.unread)) read(); }, [tab, list]);
+  const tabs = [X2.mine, ["Wiadomości z salonu", "Salon messages", "Сообщения салона"]];
+  return (
+    <div className="fixed inset-0 z-50 glass" onClick={close}><Esc close={close} />
+      <aside role="dialog" aria-modal="true" className="card slide absolute right-0 top-0 h-full w-full max-w-md overflow-y-auto p-5 text-sm" onClick={(e) => e.stopPropagation()}>
+        <div className="flex gap-2 items-center mb-4">
+          {tabs.map((n, i) => <button key={i} onClick={() => setTab(i)} className={`rounded-full px-4 py-2 ${tab === i ? "bg-amber-500 text-zinc-950 font-semibold" : "ghost"}`}>{n[L]}</button>)}
+          <button onClick={close} aria-label="X" className="ml-auto p-2"><X size={20} /></button>
+        </div>
+        {!list.length && <p className="text-zinc-400">{X2.empty[L]}</p>}
+        <div className="space-y-3">
+          {tab === 0 ? [...list].reverse().map((x) => (
+            <div key={x.id} className="rounded-xl bg-zinc-900 p-4 space-y-2">
+              <Info x={x} L={L} />{badge(x, L)}
+              {x.status === "rejected" && <button onClick={() => rebook(x)} className="block text-amber-500 underline">{X2.again[L]}</button>}
+            </div>
+          )) : msgs.map((m, i) => (
+            <div key={i} className="rounded-xl bg-zinc-900 p-4">
+              <p className="font-mono text-xs text-amber-500">NOIR & BLADE · {when(m.at, L)}</p>
+              <p className="mt-2">{MSG[m.type][L](TEAM[m.x.barber].name, nice(m.x, L).split(",")[0], m.x.time)}</p>
+            </div>
+          ))}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Admin({ L, close, onChange }) {
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    try {
+      let data;
+      try { data = await run(db.from("bookings").select("*").order("created_at", { ascending: false })); }
+      catch { data = await run(db.from("bookings").select("*")); }
+      setList(fromRows(data));
+    } catch (e) { console.warn("Supabase:", e); toast(TO.db[L]); }
+    setLoading(false);
+  };
+  const change = async (query, message) => {
+    try {
+      if (!(await run(query.select("id"))).length) throw new Error("RLS");
+      toast(message);
+      await load();
+      onChange();
+    } catch (e) { console.warn("Supabase:", e); toast(TO.db[L]); }
+  };
+  const decide = (x, status) => change(db.from("bookings").update({ status, unread: true, log: [...x.log, { type: status, at: Date.now() }] }).eq("id", x.id), status === "confirmed" ? TO.ok[L] : TO.no[L]);
+  const remove = (id) => change(db.from("bookings").delete().eq("id", id), TO.del[L]);
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [session, setSession] = useState(null);
+  const [entering, setEntering] = useState(false);
+  useEffect(() => {
+    if (!db) return;
+    db.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = db.auth.onAuthStateChange((event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => { if (session) load(); else setList([]); }, [session?.user.id]);
+  const [filter, setFilter] = useState("pending");
+  const [q, setQ] = useState("");
+  const [del, setDel] = useState(null);
+  const login = async () => {
+    if (entering) return;
+    setEntering(true);
+    try {
+      const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: pass });
+      if (error) throw error;
+      setPass("");
+      toast(TO.login[L]);
+    } catch (e) { console.warn("Auth:", e.message); toast(X2.bad[L]); }
+    setEntering(false);
+  };
+  const logout = async () => { await db.auth.signOut(); setSession(null); toast(["Wylogowano", "Logged out", "Вы вышли"][L]); };
+  const by = (k) => list.filter((x) => x.status === k);
+  const stats = [[["Wszystkie", "Total", "Всего"], list.length], [["Oczekują", "Pending", "Ожидают"], by("pending").length], [["Potwierdzone", "Confirmed", "Подтверждены"], by("confirmed").length], [["Przychód PLN", "Revenue PLN", "Выручка PLN"], by("confirmed").reduce((a, x) => a + SERVICES[x.service].price, 0)]];
+  const tabs = [["pending", ["Oczekujące", "Pending", "Ожидают"]], ["confirmed", ["Potwierdzone", "Confirmed", "Подтверждены"]], ["all", ["Wszystkie", "All", "Все"]]];
+  const term = q.trim().toLowerCase();
+  const num = /^[\d+\s()-]+$/.test(term) ? term.replace(/\D/g, "") : "";
+  const shown = list.filter((x) => (filter === "all" || x.status === filter) && (!term || x.name.toLowerCase().includes(term) || (num && x.phone.replace(/\D/g, "").includes(num))));
+  const text = (x) => x.status === "rejected"
+    ? `Cześć ${x.name}, niestety termin ${nice(x, 0)} w NOIR & BLADE jest niedostępny. Czy pasuje Ci inny?`
+    : `Cześć ${x.name}, potwierdzamy Twoją wizytę w NOIR & BLADE: ${SERVICES[x.service].n[0]}, ${nice(x, 0)}, ${TEAM[x.barber].name}, ul. Mokotowska 48.`;
+  const csv = () => {
+    if (!list.length) return toast(X2.empty[L]);
+    const cell = (v) => `"${String(v).replace(/^[=+\-@]/, "\t$&").replace(/"/g, '""')}"`;
+    const rows = [["Imię", "Telefon", "Usługa", "Cena PLN", "Barber", "Data", "Godzina", "Status"], ...list.map((x) => [x.name, x.phone, SERVICES[x.service].n[0], SERVICES[x.service].price, TEAM[x.barber].name, x.date, x.time, STATUS[x.status][0].slice(3)])];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "noir-blade-rezerwacje.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(TO.csv[L]);
+  };
+  const pill = "ghost rounded-full px-3 py-2";
+  return (
+    <Modal title={X2.admin[L]} close={close}>
+      {session ? (
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between items-center gap-2 rounded-lg bg-zinc-900 p-3">
+            <span className="truncate"><span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse mr-2" />{session.user.email}</span>
+            <button onClick={logout} className="ghost rounded-full px-3 py-2">{["Wyloguj", "Log out", "Выйти"][L]}</button>
+          </div>
+          <div className="grid grid-cols-4 gap-2 text-center">{stats.map(([n, v]) => <div key={n[0]} className="rounded-lg bg-zinc-900 p-2"><p className="font-mono text-lg text-amber-500">{v}</p><p className="text-xs text-zinc-400">{n[L]}</p></div>)}</div>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={["Szukaj: imię lub telefon", "Search: name or phone", "Поиск: имя или телефон"][L]} className="w-full rounded-lg bg-zinc-900 p-3 ghost" />
+          <div className="flex flex-wrap gap-2">{tabs.map(([k, n]) => <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-2 ${filter === k ? "bg-amber-500 text-zinc-950" : "ghost"}`}>{n[L]}</button>)}</div>
+          <button onClick={load} disabled={loading} className={`${pill} mr-2`}>{loading ? "…" : ["↻ Odśwież listę", "↻ Refresh list", "↻ Обновить список"][L]}</button>
+          <button onClick={csv} className={pill}>{["Eksportuj listę (CSV)", "Export list (CSV)", "Экспорт списка (CSV)"][L]}</button>
+          {!shown.length && <p className="text-zinc-400">{["Brak zgłoszeń.", "Nothing here.", "Заявок нет."][L]}</p>}
+          {shown.map((x) => (
+            <div key={x.id} className="rounded-xl bg-zinc-900 p-4 space-y-2">
+              <Info x={x} L={L} />
+              <p>{x.name} · <a className="underline" href={`tel:${x.phone.replace(/\s/g, "")}`}>{x.phone}</a></p>
+              {badge(x, L)}
+              <div className="flex flex-wrap gap-2 items-center">
+                {x.status === "pending" && <>
+                  <button onClick={() => decide(x, "confirmed")} className={pill}>{["✅ Potwierdź", "✅ Confirm", "✅ Подтвердить"][L]}</button>
+                  <button onClick={() => decide(x, "rejected")} className={pill}>{["❌ Odrzuć", "❌ Decline", "❌ Отклонить"][L]}</button>
+                </>}
+                <a href={`https://wa.me/${x.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text(x))}`} target="_blank" rel="noopener noreferrer" className="rounded-full px-3 py-2 bg-green-500 text-zinc-950 font-semibold">WhatsApp</a>
+                <a href={`sms:${x.phone.replace(/\s/g, "")}?body=${encodeURIComponent(text(x))}`} className={pill}>SMS</a>
+                <button aria-label="delete" onClick={() => { if (del !== x.id) return setDel(x.id); remove(x.id); }} className={`${pill} ${del === x.id ? "text-red-400" : ""}`}>{del === x.id ? ["Na pewno usunąć?", "Really delete?", "Точно удалить?"][L] : <Trash2 size={16} />}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <input type="email" autoFocus autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg bg-zinc-900 p-3 ghost" />
+          <input type="password" autoComplete="current-password" placeholder={X2.pass[L]} value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && login()} className="w-full rounded-lg bg-zinc-900 p-3 ghost" />
+          <button onClick={login} disabled={entering} className={`${gold} w-full py-3`}>{entering ? "…" : X2.login[L]}</button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function Tilt({ children, className = "", max = 8, style }) {
+  const move = (e) => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.transform = `perspective(1000px) rotateX(${(0.5 - y) * max}deg) rotateY(${(x - 0.5) * max}deg)`;
+    el.style.setProperty("--x", `${x * 100}%`);
+    el.style.setProperty("--y", `${y * 100}%`);
+  };
+  return <div style={style} onPointerMove={move} onPointerLeave={(e) => (e.currentTarget.style.transform = "")} className={`tilt3d overflow-hidden ${className}`}>{children}<span className="glare" /></div>;
+}
+
+function Config({ L, book }) {
+  const [c, setC] = useState([1, 0, 1]);
+  const [len, beard, eff] = c;
+  const idx = PACKS[packIds(len, beard, eff).join()];
+  const s = SERVICES[idx];
+  const b = beard === 1 ? 2 : eff === 1 ? 1 : eff === 2 && beard === 0 ? 2 : 0;
+  const groups = [
+    [["Długość włosów", "Hair length", "Длина волос"], [["Krótkie", "Short", "Короткие"], ["Średnie", "Medium", "Средние"], ["Długie", "Long", "Длинные"]]],
+    [["Broda", "Beard", "Борода"], [["Tak, chcę stylizację", "Yes, style it", "Да, оформить"], ["Tylko golenie", "Shave only", "Только бритьё"], ["Bez brody", "No beard", "Без бороды"]]],
+    [["Efekt", "Desired look", "Эффект"], [["Klasyka", "Classic", "Классика"], ["Nowoczesny Fade", "Modern fade", "Современный фейд"], ["Zmiana wizerunku", "New image", "Смена образа"]]],
+  ];
+  return (
+    <section id="konfigurator" className="max-w-6xl mx-auto px-5 py-20 scroll-mt-24">
+      <h2 className="serif text-3xl sm:text-4xl mb-8 text-center">{["Konfigurator Stylu & Pakiety VIP", "Style Finder & VIP Packages", "Подбор стиля и VIP-пакеты"][L]}</h2>
+      <div className="grid md:grid-cols-2 gap-10 items-center">
+        <div className="space-y-5">
+          {groups.map(([label, options], g) => (
+            <div key={g}>
+              <p className="font-mono text-xs text-amber-500 mb-2">0{g + 1} · {label[L]}</p>
+              <div className="flex flex-wrap gap-2">{options.map((o, i) => <button key={i} aria-pressed={c[g] === i} onClick={() => setC(c.map((v, k) => (k === g ? i : v)))} className={`rounded-full px-4 py-2 text-sm ${c[g] === i ? "bg-amber-500 text-zinc-950 font-semibold" : "card"}`}>{o[L]}</button>)}</div>
+            </div>
+          ))}
+        </div>
+        <Tilt max={20} className="metal rounded-3xl p-6 shadow-2xl">
+          <p className="font-mono text-xs text-amber-400">NOIR & BLADE STYLE PASS</p>
+          <h3 className="serif text-2xl mt-4">{s.n[L]}</h3>
+          <p className="mt-3 text-sm">{TEAM[b].name} · {TEAM[b].role}</p>
+          <p className="font-mono text-sm mt-1">{s.min} min</p>
+          <p className="mt-4">{s.full > s.price && <span className="line-through text-zinc-400 mr-3">{s.full} PLN</span>}<span className="serif text-4xl">{s.price} PLN</span></p>
+          <p className="text-xs text-zinc-300 mt-1">{s.full > s.price ? ["Rabat pakietowy min. 10%", "Package discount of at least 10%", "Скидка за комплекс не меньше 10%"][L] : ["Rabat 10% od dwóch usług", "10% off from two services", "Скидка 10% от двух услуг"][L]}</p>
+          <button onClick={() => { book({ s: idx, b }); toast(TO.pack[L]); }} className={`${gold} w-full py-3 mt-5`}>{["Zarezerwuj ten pakiet", "Book this package", "Записаться на этот пакет"][L]}</button>
+        </Tilt>
+      </div>
+    </section>
+  );
+}
+
+function Policy({ L, close }) {
+  return (
+    <Modal title={["Polityka Prywatności", "Privacy Policy", "Политика конфиденциальности"][L]} close={close}>
+      <div className="space-y-3 text-sm text-zinc-300">{POLICY[L].map((x, i) => <p key={i}>{i + 1}. {x}</p>)}</div>
+    </Modal>
+  );
+}
+
+function Booking({ initial, L, onClose, onSaved }) {
+  const t = (a) => a[L];
+  const [days] = useState(getDays);
+  const [f, setF] = useState({ s: initial.s ?? 0, b: initial.b ?? 0, d: 0, time: "", name: "", phone: "" });
+  const [error, setError] = useState(false);
+  const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const bot = React.useRef(null);
+  const [rodo, setRodo] = useState(false);
+  const [policy, setPolicy] = useState(false);
+  const [taken, setTaken] = useState(null);
+  const [cool, setCool] = useState(() => Math.max(0, Math.ceil((lastSend + 5000 - Date.now()) / 1000)));
+  useEffect(() => { if (cool > 0) { const id = setTimeout(() => setCool(cool - 1), 1000); return () => clearTimeout(id); } }, [cool]);
+  useEffect(() => {
+    let live = true;
+    setTaken(null);
+    fetchBusy(f.b, iso(days[f.d].d)).then((r) => live && setTaken(r)).catch(() => live && toast(TO.db[L]));
+    return () => { live = false; };
+  }, [f.b, f.d]);
+  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const day = (d) => d.toLocaleDateString(["pl-PL", "en-GB", "ru-RU"][L], { weekday: "short", day: "numeric", month: "short" });
+
+
+  const submit = async () => {
+    if (sending || !rodo) return;
+    const digits = f.phone.replace(/\D/g, "").replace(/^48(?=\d{9}$)/, "");
+    const raw = f.phone.replace(/[^\d+]/g, "");
+    const intl = /^\+(?!48)\d{10,15}$/.test(raw);
+    const phone = intl ? raw : `+48 ${digits}`;
+    const date = iso(days[f.d].d);
+    const ok = f.time && !isTaken(taken || [], f.b, date, f.time, SERVICES[f.s].min) && f.name.trim().length > 1 && (intl || digits.length === 9);
+    setError(!ok);
+    setFailed(false);
+    if (!ok || Date.now() - lastSend < 5000) return;
+    lastSend = Date.now();
+    setCool(5);
+    setSending(true);
+    const service = SERVICES[f.s];
+    try {
+      if (bot.current.checked) throw new Error("bot");
+      const fresh = await fetchBusy(f.b, date);
+      if (isTaken(fresh, f.b, date, f.time, service.min)) { setTaken(fresh); set("time", ""); toast(TO.busy[L]); return; }
+      const row = await run(db.from("bookings").insert({ barber: f.b, service: f.s, booking_date: date, booking_time: f.time, name: f.name.trim(), phone, status: "pending", unread: true, log: [{ type: "pending", at: Date.now() }] }).select("id").single());
+      saveId(row.id);
+      await send({ subject: `Nowa rezerwacja: ${date} ${f.time}`, "Usługa": `${service.n[0]} (${service.price} PLN)`, Barber: TEAM[f.b].name, Data: date, Godzina: f.time, "Imię": f.name.trim(), Telefon: phone, "Zgoda RODO": new Date().toISOString() }).catch((e) => console.warn("Web3Forms:", e));
+      onSaved();
+      setDone(true);
+      toast(TO.sent[L]);
+    } catch (e) {
+      console.error("Booking:", e);
+      setFailed(true);
+      toast(e.code === "23505" ? TO.busy[L] : TO.fail[L]);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const field = "w-full mt-1 rounded-lg bg-zinc-900 text-zinc-50 p-3 ghost";
+  const chip = (on) => `rounded-lg px-2 py-2 text-sm transition-all duration-300 ${on ? "bg-amber-500 text-zinc-950 font-semibold" : "bg-zinc-900 hover:bg-zinc-800"}`;
+
+  return (
+    <>
+    <div className="fixed inset-0 z-50 glass flex items-center justify-center p-3" onClick={onClose}><Esc close={onClose} />
+      <div role="dialog" aria-modal="true" className="card rounded-2xl w-full max-w-lg max-h-full overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="serif text-2xl">{t(done ? T.done : T.book)}</h3>
+          <button onClick={onClose} aria-label={t(T.close)} className="p-2 hover:text-amber-500"><X size={20} /></button>
+        </div>
+        {done ? (
+          <div className="text-center">
+            <div className="pop mx-auto my-4 w-20 h-20 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center"><Check size={40} /></div>
+            <p className="text-lg font-semibold">{f.name}, {day(days[f.d].d)} · {f.time}</p>
+            <p className="text-zinc-400 mt-2">{t(SERVICES[f.s].n)} · {SERVICES[f.s].price} PLN</p>
+            <p className="text-zinc-400">{t(T.barber)}: {TEAM[f.b].name}</p>
+            <button onClick={onClose} className={`${gold} px-8 py-3 mt-6`}>{t(T.close)}</button>
+          </div>
+        ) : (
+          <div className="space-y-4 text-sm">
+            <label className="block text-zinc-400">{t(T.service)}
+              <select className={field} value={f.s} onChange={(e) => set("s", +e.target.value)}>
+                {SERVICES.map((s, i) => (s.cat !== "pack" || i === f.s) && <option key={i} value={i}>{t(s.n)} ({s.price} PLN)</option>)}
+              </select>
+            </label>
+            <label className="block text-zinc-400">{t(T.barber)}
+              <select className={field} value={f.b} onChange={(e) => set("b", +e.target.value)}>
+                {TEAM.map((b, i) => <option key={i} value={i}>{b.name}, {b.role}</option>)}
+              </select>
+            </label>
+            <div>
+              <p className="text-zinc-400 mb-1">{t(T.date)}</p>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {days.map((x, i) => <button key={i} className={chip(f.d === i)} onClick={() => setF((p) => ({ ...p, d: i, time: "" }))}>{day(x.d)}</button>)}
+              </div>
+            </div>
+            <div>
+              <p className="text-zinc-400 mb-1">{t(T.time)}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {days[f.d].slots.map((s) => {
+                  const busy = !taken || isTaken(taken, f.b, iso(days[f.d].d), s, SERVICES[f.s].min);
+                  return <button key={s} disabled={busy} className={busy ? "rounded-lg px-2 py-2 text-sm bg-zinc-800 text-zinc-500 cursor-not-allowed" : chip(f.time === s)} onClick={() => set("time", s)}>{s}{busy && taken && <span className="block text-xs">{X2.taken[L]}</span>}</button>;
+                })}
+              </div>
+            </div>
+            <label className="block text-zinc-400">{t(T.name)}
+              <input className={field} value={f.name} onChange={(e) => set("name", e.target.value)} autoComplete="given-name" />
+            </label>
+            <label className="block text-zinc-400">{t(T.phone)}
+              <input className={field} type="tel" placeholder="+48 600 000 000" value={f.phone} onChange={(e) => set("phone", e.target.value)} />
+            </label>
+            {error && <p role="alert" className="text-amber-500">{t(T.error)}</p>}
+            <input type="checkbox" name="botcheck" ref={bot} className="hidden" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />
+            <div className="flex gap-3 items-start text-zinc-400">
+              <input id="rodo" type="checkbox" required checked={rodo} onChange={(e) => setRodo(e.target.checked)} className="mt-1 w-4 h-4" />
+              <p><label htmlFor="rodo">{RODO[L][0]}</label><button type="button" onClick={() => setPolicy(true)} className="text-amber-500 underline">{RODO[L][1]}</button><label htmlFor="rodo">{RODO[L][2]}</label></p>
+            </div>
+            {failed && <p role="alert" className="text-amber-500">{t(T.failed)}</p>}
+            <button onClick={submit} disabled={sending || !rodo || cool > 0} aria-busy={sending} className={`${gold} w-full py-3 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}>
+              {sending && <span className="w-4 h-4 rounded-full border-2 border-zinc-950 border-t-transparent animate-spin" />}
+              {t(sending ? T.sending : T.confirm)}{!sending && cool > 0 && ` (${cool}s)`}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+    {policy && <Policy L={L} close={() => setPolicy(false)} />}
+    </>
+  );
+}
+
+function App() {
+  const [L, setL] = useState(0);
+  const [cat, setCat] = useState("all");
+  const [menu, setMenu] = useState(false);
+  const [booking, setBooking] = useState(null);
+  const [list, reload] = useMine();
+  const [panel, setPanel] = useState(null);
+  const [faq, setFaq] = useState(-1);
+  const [shot, setShot] = useState(null);
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { rootMargin: "0px 0px -60px 0px" });
+    document.querySelectorAll("section, footer[id]").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    const esc = (e) => e.key === "Escape" && setShot(null);
+    window.addEventListener("keydown", esc);
+    return () => { io.disconnect(); window.removeEventListener("keydown", esc); };
+  }, []);
+  const unread = list.filter((x) => x.unread).length;
+  const t = (a) => a[L];
+  const title = (a) => {
+    const [, head, accent] = t(a).match(/^(.*?)(NOIR & BLADE|\S+)$/);
+    return <h2 className="serif text-4xl sm:text-5xl mb-10 text-center">{head}<em className="text-amber-500 font-normal">{accent}</em></h2>;
+  };
+  const section = "max-w-6xl mx-auto px-5 py-20 scroll-mt-24";
+  const links = T.nav.map(([id, label]) => (
+    <button key={id} onClick={() => { setMenu(false); go(id); }} className="text-zinc-400 hover:text-amber-500 transition-all duration-300 py-2 text-left">{t(label)}</button>
+  ));
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-50 font-sans">
+      <style>{CSS}</style>
+
+      <header className="sticky top-0 z-40 glass border-b border-zinc-800">
+        <div className="hidden md:flex justify-end gap-6 max-w-6xl mx-auto px-4 pt-2 font-mono text-xs text-zinc-400"><a href="tel:+48221234567">+48 22 123 45 67</a><a href="mailto:kontakt@noirblade-demo.pl">kontakt@noirblade-demo.pl</a></div>
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+          <div className="serif font-bold flex items-center gap-2 whitespace-nowrap"><Scissors size={18} className="text-amber-500" />NOIR & BLADE</div>
+          <nav className="hidden xl:flex gap-5 text-sm">{links}</nav>
+          <div className="flex items-center gap-2">
+            <div className="flex text-xs">
+              {LANGS.map((l, i) => <button key={l} onClick={() => { setL(i); toast(TO.lang[i]); }} aria-pressed={L === i} className={`px-2 py-1 rounded uppercase ${L === i ? "text-amber-500 font-bold" : "text-zinc-400"}`}>{l}</button>)}
+            </div>
+            <div className="hidden md:block"><Social /></div>
+            <button onClick={() => { setPanel("bell"); reload(); }} aria-label={t(X2.mine)} className="relative p-2">
+              <Mail size={20} />
+              {unread > 0 && <span className="absolute top-0 right-0 bg-amber-500 text-zinc-950 font-mono rounded-full text-xs w-4 h-4 flex items-center justify-center"><span className="absolute inset-0 rounded-full bg-amber-500 animate-ping" /><span className="relative">{unread}</span></span>}
+            </button>
+            <button onClick={() => setBooking({})} className={`${gold} hidden sm:block px-4 py-2 text-sm`}>{t(T.book)}</button>
+            <button onClick={() => setMenu(!menu)} aria-label="Menu" className="xl:hidden p-1">{menu ? <X /> : <Menu />}</button>
+          </div>
+        </div>
+        {menu && (
+          <div className="xl:hidden flex flex-col px-5 pb-4">
+            {links}
+            <div className="md:hidden py-2"><Social /></div>
+            <button onClick={() => { setMenu(false); setBooking({}); }} className={`${gold} py-2 mt-2`}>{t(T.book)}</button>
+          </div>
+        )}
+      </header>
+
+      <div className="relative text-center">
+        <Photo id="1585747860715-2ba37e788b70" className="absolute inset-0 opacity-30" />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 30%,rgba(212,175,55,.25),transparent 60%),linear-gradient(transparent 55%,#070709)" }} />
+        <div className="relative max-w-5xl mx-auto px-5 pt-28 pb-12">
+          <span className="inline-block card rounded-full px-4 py-2 text-xs font-mono text-amber-500">{t(T.badge)}</span>
+          <h1 className="serif font-bold text-5xl sm:text-7xl leading-tight mt-8">{t(T.h1).split(". ")[0]}.<em className="block text-amber-500 font-normal">{t(T.h1).split(". ")[1]}</em></h1>
+          <p className="text-zinc-400 text-lg max-w-2xl mx-auto mt-6">{t(T.sub)}</p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3 mt-10">
+            <button onClick={() => setBooking({})} className={`${gold} px-8 py-4`}>{t(T.online)}</button>
+            <button onClick={() => go("uslugi")} className="ghost rounded-full px-8 py-4">{t(T.prices)}</button>
+          </div>
+          <div className="glass card rounded-3xl grid grid-cols-2 md:grid-cols-4 gap-6 p-6 mt-20 floaty">
+            {T.stats.map(([n, label]) => <div key={n}><div className="font-mono text-2xl sm:text-3xl text-amber-500">{n}</div><div className="text-zinc-400 text-xs mt-1">{t(label)}</div></div>)}
+          </div>
+        </div>
+      </div>
+
+      <section id="onas" className={section}>
+        {title(X2.about)}
+        <div className="grid lg:grid-cols-2 gap-10 items-center">
+          <div className="grid grid-cols-2 grid-rows-2 gap-3 h-96">
+            <Photo id="1781455793310-8427c96454c7" className="row-span-2 rounded-2xl h-full" />
+            <Photo id="1773904215697-e6c21fc27ac2" className="rounded-2xl h-full" />
+            <Photo id="1536520002442-39764a41e987" className="rounded-2xl h-full" />
+          </div>
+          <p className="text-zinc-400 text-lg leading-relaxed">{t(X2.story)}</p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+          {[[["Konsultacja anatomiczna przed cięciem", "Anatomical consultation", "Анатомическая консультация"], ["Dobieramy formę do kształtu głowy i włosów.", "We match the cut to your head shape and hair.", "Подбираем форму под голову и волосы."]],
+            [["Gorący ręcznik i rytuał brzytwy", "Hot towel razor ritual", "Горячее полотенце и бритва"], ["Ciepło, piana i spokojne, gładkie golenie.", "Warmth, lather and a calm, smooth shave.", "Тепло, пена и спокойное гладкое бритьё."]],
+            [["Bar z espresso, matchą i szkocką", "Espresso, matcha and scotch bar", "Бар: эспрессо, матча, виски"], ["Napój w cenie wizyty. Alkohol od 18 lat.", "A drink is included. Alcohol 18+.", "Напиток включён. Алкоголь 18+."]],
+            [["Reuzel, Proraso, Uppercut", "Reuzel, Proraso, Uppercut", "Reuzel, Proraso, Uppercut"], ["Kosmetyki klasy premium do włosów i brody.", "Premium hair and beard products.", "Премиум-средства для волос и бороды."]]
+          ].map(([h, d], i) => <div key={i} className="card lift rounded-2xl p-6"><span className="font-mono text-amber-500">0{i + 1}</span><h3 className="mt-3 font-semibold">{t(h)}</h3><p className="mt-2 text-sm text-zinc-400">{t(d)}</p></div>)}
+        </div>
+      </section>
+
+      <section className={section}>
+        <div className="grid md:grid-cols-2 gap-4">
+          {STORY.map(([h, d]) => <article key={h[0]} className="card rounded-2xl p-7"><h3 className="serif text-2xl text-amber-500">{t(h)}</h3><p className="mt-3 text-zinc-400 leading-relaxed">{t(d)}</p></article>)}
+        </div>
+      </section>
+
+      <section className={section}>
+        {title(["Dlaczego warto wybrać NOIR & BLADE", "Why choose NOIR & BLADE", "Почему NOIR & BLADE"])}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {WHY.map(([n, h, d]) => <div key={n} className="glass card rounded-2xl p-6"><p className="font-mono text-3xl text-amber-500">{n}</p><h3 className="mt-3 font-semibold">{t(h)}</h3><p className="mt-2 text-sm text-zinc-400">{t(d)}</p></div>)}
+        </div>
+      </section>
+
+      <section id="uslugi" className={section}>
+        {title(T.services)}
+        <div className="flex flex-wrap justify-center gap-2 mb-8">
+          {T.cats.map(([id, label]) => <button key={id} onClick={() => setCat(id)} className={`rounded-full px-5 py-2 text-sm transition-all duration-300 ${cat === id ? "bg-amber-500 text-zinc-950 font-semibold" : "card hover:text-amber-500"}`}>{t(label)}</button>)}
+        </div>
+        <div className="grid md:grid-cols-2 gap-x-14 gap-y-9">
+          {SERVICES.map((s, i) => (cat === "all" ? s.cat !== "pack" : s.cat === cat) && (
+            <article key={i}>
+              <div className="flex items-end"><h3 className="serif text-xl">{t(s.n)}</h3><span className="dots" /><span className="serif text-xl text-amber-500 whitespace-nowrap">{s.price} PLN</span></div>
+              <p className="text-zinc-400 text-sm mt-2">{t(s.d)}</p>
+              <div className="flex justify-between items-center mt-3"><span className="font-mono text-xs text-zinc-500">{s.min} min</span><button onClick={() => setBooking({ s: i })} className="text-sm text-amber-500 underline">{t(T.choose)}</button></div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="galeria" className={section}>
+        {title(X2.gallery)}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 grid-flow-row-dense" style={{ gridAutoRows: "12rem" }}>
+          {SHOTS.map(([id, name, span]) => (
+            <Tilt key={id} className={`rounded-2xl ${span}`}>
+              <button onClick={() => setShot([id, name])} className="w-full h-full">
+                <Photo id={id} className="w-full h-full" />
+                <span className="absolute bottom-3 left-3 glass rounded-full px-3 py-1 font-mono text-xs">{name}</span>
+              </button>
+            </Tilt>
+          ))}
+        </div>
+      </section>
+
+      <section id="barberzy" className={section}>
+        {title(T.team)}
+        <div className="grid md:grid-cols-3 gap-5">
+          {TEAM.map((b, i) => (
+            <Tilt key={b.name} className="card rounded-2xl">
+              <Photo id={b.photo} className="h-80" />
+              <div className="p-5">
+                <h3 className="serif text-xl">{b.name}</h3>
+                <p className="text-amber-500 text-sm">{b.role}</p>
+                <p className="text-zinc-400 text-sm mt-2">★ {b.rate} · {b.years} {t(T.exp)} · {t(b.spec)}</p>
+                <div className="flex gap-2 mt-3">{b.tags.map((g) => <span key={g} className="ghost rounded-full px-3 py-1 font-mono text-xs">{g}</span>)}</div>
+                <button onClick={() => setBooking({ b: i })} className={`${gold} w-full py-2 mt-4 text-sm`}>{t(T.signup)}</button>
+              </div>
+            </Tilt>
+          ))}
+        </div>
+      </section>
+
+      <Config L={L} book={setBooking} />
+
+      <section id="opinie" className={section}>
+        {title(T.reviews)}
+        <div className="grid md:grid-cols-3 gap-4">
+          {REVIEWS.map(([who, text]) => (
+            <blockquote key={who} className="card lift rounded-2xl p-6">
+              <div className="flex gap-1 text-amber-500" aria-label="5/5">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} fill="currentColor" />)}</div>
+              <p className="mt-4 text-zinc-300">{t(text)}</p>
+              <footer className="mt-4 text-sm text-zinc-500">{who} · <span className="text-green-400">✓ {["Wizyta zweryfikowana (demo)", "Verified visit (demo)", "Визит подтверждён (демо)"][L]}</span></footer>
+            </blockquote>
+          ))}
+        </div>
+      </section>
+
+      <section className={section}>
+        <h2 className="serif text-3xl mb-8 text-center">FAQ</h2>
+        <div className="max-w-2xl mx-auto space-y-3">
+          {X2.faq.map(([q, a], i) => (
+            <div key={i} className="card rounded-xl">
+              <button onClick={() => setFaq(faq === i ? -1 : i)} aria-expanded={faq === i} className="w-full flex justify-between gap-3 text-left p-4 font-semibold">{t(q)}<span className="text-amber-500">{faq === i ? "−" : "+"}</span></button>
+              {faq === i && <p className="px-4 pb-4 text-zinc-400">{t(a)}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer id="kontakt" className="border-t border-zinc-800 scroll-mt-24">
+        <div className="max-w-6xl mx-auto px-5 py-16 text-center space-y-4">
+          <h2 className="serif text-3xl">{t(T.contact)}</h2>
+          <a className="flex justify-center gap-2 hover:text-amber-500" href="https://www.google.com/maps/search/?api=1&query=Mokotowska+48+Warszawa" target="_blank" rel="noreferrer"><MapPin className="text-amber-500" />ul. Mokotowska 48, 00-543 Warszawa</a>
+          <p className="text-zinc-400">{t(T.hours)}</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a className="flex gap-2 hover:text-amber-500" href="tel:+48221234567"><Phone className="text-amber-500" />+48 22 123 45 67</a>
+            <a className="flex gap-2 hover:text-amber-500" href="mailto:kontakt@noirblade-demo.pl"><Mail className="text-amber-500" />kontakt@noirblade-demo.pl</a>
+          </div>
+          <iframe title="Google Maps" src="https://www.google.com/maps?q=Mokotowska+48,+00-543+Warszawa&output=embed" className="map w-full h-72 rounded-2xl border-0" loading="lazy"></iframe>
+          <div className="flex justify-center"><Social /></div>
+          <p className="text-zinc-500 text-sm pt-6">© {new Date().getFullYear()} NOIR & BLADE</p>
+          <p className="card rounded-2xl inline-block px-5 py-3 text-sm text-zinc-400">{t(T.demo)}</p>
+          <div className="flex justify-between gap-3"><button onClick={() => setPanel("policy")} className="text-xs text-zinc-500 underline">{["Polityka Prywatności", "Privacy Policy", "Политика конфиденциальности"][L]}</button><button onClick={() => setPanel("admin")} className="text-xs text-zinc-600 hover:text-zinc-400">{t(X2.admin)}</button></div>
+        </div>
+      </footer>
+
+      {booking && <Booking initial={booking} L={L} onSaved={reload} onClose={() => setBooking(null)} />}
+      {panel === "bell" && <Drawer L={L} list={list} close={() => setPanel(null)} read={() => { markSeen(list); reload(); }} rebook={(x) => { setPanel(null); setBooking({ s: x.service, b: x.barber }); }} />}
+      {shot && <div className="fixed inset-0 z-50 glass flex flex-col items-center justify-center p-4" onClick={() => setShot(null)}><Esc close={() => setShot(null)} /><Photo key={shot[0]} id={shot[0]} className="w-full max-w-3xl h-5/6 rounded-2xl" /><p className="font-mono mt-3">{shot[1]} ✕</p></div>}
+      {panel === "policy" && <Policy L={L} close={() => setPanel(null)} />}
+      {panel === "admin" && <Admin L={L} onChange={reload} close={() => setPanel(null)} />}
+      <Toaster />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
